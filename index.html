@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ระบบเช็คชื่อเข้าเรียน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+:root{--blue:#1769aa;--navy:#123b60;--bg:#f3f7fb;--ink:#18324a;--muted:#6c8092;--line:#dce7f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Prompt,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#123b60,#2188c9);color:white;padding:24px max(20px,calc((100% - 1080px)/2))}
+header small{opacity:.8;letter-spacing:1px}header h1{margin:6px 0;font-size:25px}header p{margin:0;opacity:.85;font-size:14px}
+main{max-width:1080px;margin:24px auto;padding:0 16px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.tab{font:inherit;border:0;border-radius:12px;padding:11px 16px;cursor:pointer}
+.tab{background:white;color:var(--muted);border:1px solid var(--line)}.tab.active{background:var(--blue);color:white}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 24px #18324a0b;margin-bottom:18px}
+h2{font-size:20px;margin:0 0 6px}.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+label{display:block;font-size:13px;font-weight:500;margin:12px 0 6px}input{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;font:inherit;outline-color:var(--blue)}
+.primary{background:var(--blue);color:white;font-weight:500}.secondary{background:#eaf3fa;color:var(--blue)}.danger{background:#fff0ef;color:#b63c34}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}.hidden{display:none!important}
+.notice{padding:12px 14px;background:#eff7fd;border-radius:12px;color:#245b83;font-size:13px;margin-top:14px}
+.status{padding:10px 12px;border-radius:10px;background:#f0f8f2;color:#287343;font-size:13px;margin-top:12px}
+#reader{max-width:420px;margin:14px auto} .qrbox{text-align:center}.qrbox img{max-width:260px;width:100%;border:10px solid white;box-shadow:0 2px 12px #0001;border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}
+.item{border:1px solid var(--line);border-radius:12px;padding:13px;margin:10px 0;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+@media(max-width:600px){header h1{font-size:21px}.panel{padding:17px}table{font-size:11px}}
+</style>
+</head>
+<body>
+<header><small>ATTENDANCE MANAGEMENT</small><h1>ระบบเช็คชื่อเข้าเรียน</h1><p>QR Code · Individual OTP · Attendance Dashboard</p></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="student">นักศึกษา</button>
+<button class="tab" data-tab="admin">ผู้คุมระบบ</button>
+</div>
+<section id="student">
+<div class="grid">
+<div class="panel">
+<h2>เช็คชื่อเข้าเรียน</h2><p class="sub">กรอกข้อมูลและสแกน QR Code ประจำคาบเรียน</p>
+<label>รหัสนักศึกษา</label><input id="studentId" placeholder="เช่น 670123456">
+<label>ชื่อ-นามสกุล</label><input id="studentName" placeholder="ชื่อและนามสกุล">
+<div id="reader"></div>
+<button class="primary" id="startScan">เปิดกล้องสแกน QR Code</button>
+<div class="notice">หากเปิดกล้องไม่ได้ ให้ใช้ลิงก์ QR Code ที่ผู้คุมระบบแจกให้เปิดเว็บไซต์นี้โดยตรง</div>
+<div id="studentStatus"></div>
+</div>
+<div class="panel">
+<h2>ยืนยัน OTP</h2><p class="sub">กรอกรหัสที่ผู้คุมระบบได้รับทาง SMS และแจ้งให้คุณทราบ</p>
+<label>รหัส OTP 6 หลัก</label><input id="otp" inputmode="numeric" maxlength="6" placeholder="••••••">
+<button class="primary" id="verifyBtn" style="margin-top:14px;width:100%">ยืนยันการเข้าเรียน</button>
+<div id="verifyStatus"></div>
+</div>
+</div>
+</section>
+<section id="admin" class="hidden">
+<div class="panel" id="loginPanel">
+<h2>เข้าสู่ระบบผู้คุมระบบ</h2><p class="sub">สำหรับอาจารย์หรือผู้ดูแลการเช็คชื่อ</p>
+<label>รหัส PIN ผู้ดูแล</label><input id="adminPin" type="password" placeholder="PIN">
+<button class="primary" id="loginBtn" style="margin-top:14px">เข้าสู่ระบบ</button><div id="loginStatus"></div>
+</div>
+<div id="adminArea" class="hidden">
+<div class="grid">
+<div class="panel">
+<h2>สร้าง QR Code ประจำคาบ</h2><p class="sub">QR Code จะมีลิงก์เฉพาะและหมดอายุตามเวลาที่กำหนด</p>
+<label>ชื่อวิชา / คาบเรียน</label><input id="course" placeholder="เช่น กายวิภาคศาสตร์ - กลุ่ม A">
+<button class="primary" id="createSession" style="margin-top:14px">สร้าง QR Code</button>
+<div class="qrbox" id="qrResult"></div>
+</div>
+<div class="panel">
+<h2>คำขอ OTP รายบุคคล</h2><p class="sub">นักศึกษาสแกน QR แล้ว คำขอจะปรากฏที่นี่</p>
+<button class="secondary" id="refreshRequests">รีเฟรชคำขอ</button>
+<div id="requests"></div>
+</div>
+</div>
+<div class="panel">
+<h2>รายชื่อผู้เข้าเรียน</h2><p class="sub">ข้อมูลการเช็คชื่อที่ยืนยันสำเร็จ</p>
+<button class="secondary" id="refreshAttendance">รีเฟรชรายชื่อ</button>
+<div style="overflow:auto;margin-top:12px"><table><thead><tr><th>รหัสนักศึกษา</th><th>ชื่อ</th><th>คาบเรียน</th><th>เวลา</th><th>สถานะ</th></tr></thead><tbody id="attendanceRows"></tbody></table></div>
+</div>
+</div>
+</section>
+</main>
+<footer>ระบบต้นแบบสำหรับทดลอง · ก่อนใช้งานจริงต้องตั้งค่า SMS Gateway และระบบยืนยันตัวตน</footer>
+<script>
+let currentSession=null,currentRequest=null,scanner=null,admin=false;
+const $=id=>document.getElementById(id);
+function msg(id,text,cls="status"){ $(id).innerHTML=text?`<div class="${cls}">${text}</div>`:""; }
+async function api(url,options={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...options});const d=await r.json();if(!r.ok)throw Error(d.error||"เกิดข้อผิดพลาด");return d;}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("student").classList.toggle("hidden",b.dataset.tab!=="student");$("admin").classList.toggle("hidden",b.dataset.tab!=="admin");});
+function parseQr(text){try{const u=new URL(text);const sid=u.searchParams.get("session"),token=u.searchParams.get("token");if(!sid||!token)throw 0;currentSession={sessionId:sid,token};msg("studentStatus","อ่าน QR Code สำเร็จ กรุณากดส่งคำขอ OTP");sendRequest();}catch(e){msg("studentStatus","QR Code ไม่ถูกต้อง","status");}}
+$("startScan").onclick=async()=>{if(!window.Html5Qrcode){msg("studentStatus","โหลดระบบสแกนไม่สำเร็จ กรุณาเปิดลิงก์ QR Code โดยตรง");return;}try{if(!scanner)scanner=new Html5Qrcode("reader");await scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:230}},async t=>{await scanner.stop();parseQr(t);},()=>{});}catch(e){msg("studentStatus","ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้องหรือเปิดลิงก์ QR โดยตรง");}};
+async function sendRequest(){try{const studentId=$("studentId").value.trim(),studentName=$("studentName").value.trim();if(!studentId||!studentName){msg("studentStatus","กรุณากรอกรหัสนักศึกษาและชื่อก่อนสแกน");return;}const d=await api("/api/attendance/request",{method:"POST",body:JSON.stringify({...currentSession,studentId,studentName})});currentRequest=d.requestId;msg("studentStatus",d.message);}catch(e){msg("studentStatus",e.message);}}
+$("verifyBtn").onclick=async()=>{try{if(!currentRequest)throw Error("กรุณาสแกน QR Code และส่งคำขอก่อน");const d=await api("/api/attendance/verify",{method:"POST",body:JSON.stringify({requestId:currentRequest,otp:$("otp").value.trim()})});msg("verifyStatus","เช็คชื่อสำเร็จ! บันทึกเวลาเข้าเรียนแล้ว");$("otp").value="";}catch(e){msg("verifyStatus",e.message,"status");}};
+$("loginBtn").onclick=async()=>{try{await api("/api/admin/login",{method:"POST",body:JSON.stringify({pin:$("adminPin").value})});admin=true;$("loginPanel").classList.add("hidden");$("adminArea").classList.remove("hidden");loadRequests();loadAttendance();}catch(e){msg("loginStatus",e.message,"status");}};
+$("createSession").onclick=async()=>{try{const d=await api("/api/sessions",{method:"POST",body:JSON.stringify({course:$("course").value})});currentSession={sessionId:d.sessionId,token:new URL(d.url).searchParams.get("token")};$("qrResult").innerHTML=`<p><b>${d.course}</b></p><img src="${d.qr}" alt="QR Code"><p><a href="${d.url}" target="_blank">เปิดหน้าสแกน</a></p><small>QR นี้ใช้ได้ถึง ${new Date(d.expiresAt).toLocaleString("th-TH")}</small>`;}catch(e){alert(e.message);}};
+async function loadRequests(){try{const d=await api("/api/admin/requests");if(!d.requests.length){$("requests").innerHTML="<p class='sub'>ยังไม่มีคำขอที่รอดำเนินการ</p>";return;}const cards=await Promise.all(d.requests.map(async r=>{let demo="";try{const x=await api("/api/admin/demo-otp/"+r.requestId);demo=`<br><b>OTP ทดลอง: ${x.otp}</b>`;}catch(e){}return `<div class="item"><span><b>${r.studentName}</b><br><small>${r.studentId}</small>${demo}</span><span><small>รอการยืนยัน</small></span></div>`;}));$("requests").innerHTML=cards.join("");}catch(e){$("requests").textContent=e.message;}}
+async function loadAttendance(){try{const d=await api("/api/admin/attendance");$("attendanceRows").innerHTML=d.attendance.map(a=>`<tr><td>${a.studentId}</td><td>${a.studentName}</td><td>${a.sessionId.slice(0,8)}</td><td>${new Date(a.checkedAt).toLocaleString("th-TH")}</td><td>${a.status}</td></tr>`).join("")||"<tr><td colspan='5'>ยังไม่มีข้อมูล</td></tr>";}catch(e){}}
+$("refreshRequests").onclick=loadRequests;$("refreshAttendance").onclick=loadAttendance;
+setInterval(()=>{if(admin){loadRequests();loadAttendance();}},10000);
+const params=new URLSearchParams(location.search);if(params.get("session")&&params.get("token")){currentSession={sessionId:params.get("session"),token:params.get("token")};msg("studentStatus","ได้รับข้อมูลคาบเรียนแล้ว กรุณากรอกรหัสนักศึกษาและชื่อ จากนั้นกดส่งคำขอ");$("startScan").textContent="ส่งคำขอ OTP สำหรับ QR นี้";$("startScan").onclick=sendRequest;}
+</script>
+</body></html>
